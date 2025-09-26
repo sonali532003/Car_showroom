@@ -1,0 +1,4 @@
+body { background: #f8f9fa; }
+.card-img-top { object-fit: cover; }
+.carousel-viewport img { width: 100%; }
+.footer-icons a { margin-right: 12px; font-size: 1.1rem; color: inherit; }

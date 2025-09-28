@@ -1,23 +1,40 @@
+// src/Contact.jsx
 import React, { useState, useEffect } from "react";
 import { useLocation } from "react-router-dom";
+import { initializeApp } from "firebase/app";
+import { getDatabase, ref, push, set, serverTimestamp } from "firebase/database";
+
+// 🔹 Firebase configuration
+const firebaseConfig = {
+  apiKey: "AIzaSyBI3Ev9YLphigZkJi_SycZpMTBYoXCo0M8",
+  authDomain: "carshowroom-15448.firebaseapp.com",
+  projectId: "carshowroom-15448",
+  storageBucket: "carshowroom-15448.firebasestorage.app",
+  messagingSenderId: "1054815875017",
+  appId: "1:1054815875017:web:8618ea030aec5eb6c8c218",
+  measurementId: "G-494QL6VVP7",
+  databaseURL: "https://carshowroom-15448-default-rtdb.firebaseio.com", // ✅ RTDB URL
+};
+
+// Initialize Firebase
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
 
 function Contact() {
   const location = useLocation();
   const initialCar = location.state?.car || "";
 
-  // Form state
   const [formData, setFormData] = useState({
     full_name: "",
     email: "",
     contact_number: "",
     address: "",
     car_selected: initialCar,
-    payment_method: "", // updated field
+    payment_method: "",
   });
 
   const [responseMessage, setResponseMessage] = useState("");
 
-  // Update car_selected if location changes
   useEffect(() => {
     setFormData((prev) => ({ ...prev, car_selected: initialCar }));
   }, [initialCar]);
@@ -29,21 +46,16 @@ function Contact() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const data = new FormData();
-    Object.keys(formData).forEach((key) => data.append(key, formData[key]));
-
     try {
-      const response = await fetch(
-        "http://localhost/car_showroom_backend/submit_order.php",
-        {
-          method: "POST",
-          body: data,
-        }
-      );
-      const result = await response.text();
-      setResponseMessage(result);
+      // ✅ Realtime Database save
+      const ordersRef = ref(db, "orders"); // orders node banega
+      const newOrderRef = push(ordersRef); // unique id create karega
+      await set(newOrderRef, {
+        ...formData,
+        created_at: serverTimestamp(),
+      });
 
-      // Reset form (keep car selected)
+      setResponseMessage("Order submitted successfully!");
       setFormData((prev) => ({
         ...prev,
         full_name: "",
@@ -53,8 +65,8 @@ function Contact() {
         payment_method: "",
       }));
     } catch (error) {
+      console.error("Error submitting order: ", error);
       setResponseMessage("Error submitting form.");
-      console.error(error);
     }
   };
 
@@ -76,7 +88,6 @@ function Contact() {
                 id="full_name"
                 name="full_name"
                 className="form-control"
-                placeholder="Enter your full name"
                 value={formData.full_name}
                 onChange={handleChange}
                 required
@@ -93,7 +104,6 @@ function Contact() {
                 id="email"
                 name="email"
                 className="form-control"
-                placeholder="Enter your email"
                 value={formData.email}
                 onChange={handleChange}
                 required
@@ -110,7 +120,6 @@ function Contact() {
                 id="contact_number"
                 name="contact_number"
                 className="form-control"
-                placeholder="Enter your phone number"
                 value={formData.contact_number}
                 onChange={handleChange}
               />
@@ -126,7 +135,6 @@ function Contact() {
                 name="address"
                 rows="2"
                 className="form-control"
-                placeholder="Enter your address"
                 value={formData.address}
                 onChange={handleChange}
               ></textarea>
@@ -143,8 +151,7 @@ function Contact() {
                 name="car_selected"
                 className="form-control"
                 value={formData.car_selected}
-                onChange={handleChange} // still editable
-                placeholder="Enter or edit car name"
+                onChange={handleChange}
               />
             </div>
 
